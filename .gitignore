@@ -1,13 +1,20 @@
+# 仓库只收录源码、构建脚本、公开文档和选定的界面截图。
+# 便携包通过 Releases 分发，个人设置、语音库和运行记录留在本地。
 /*
 !/.gitignore
 !/README.md
+!/LICENSE
 !/使用说明.txt
 !/build19.cmd
+
+# 桌宠源码
 !/v19/
 /v19/*
 !/v19/*.cs
-!/LICENSE
+
+# 公开预览使用测试数据，逐项列出可提交的文件。
 !/docs/
 /docs/*
+!/docs/README.md
 !/docs/home.png
 !/docs/timer.png
