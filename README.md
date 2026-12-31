@@ -2,7 +2,7 @@
 
 《千恋万花》丛雨的非官方 Windows 桌宠。她可以坐在任务栏旁陪你工作，换上浴衣听歌摇扇，也会在番茄钟结束时提醒你休息。
 
-**[下载 Windows 完整便携版 v1.9.8（约 69 MiB）](https://github.com/Kakure-Anju/MurasamePet/releases/download/v1.9.8/MurasamePet-v1.9.8-Windows.zip)**　·　[最新发布与校验值](https://github.com/Kakure-Anju/MurasamePet/releases/latest)　·　[详细使用说明](使用说明.txt)　·　[反馈问题](https://github.com/Kakure-Anju/MurasamePet/issues)
+**[下载 Windows 完整便携版 v1.9.8（约 69 MiB）](https://github.com/Kakure-Anju/MurasamePet/releases/download/v1.9.8/MurasamePet-v1.9.8-Windows.zip)**　·　[最新发布与校验值](https://github.com/Kakure-Anju/MurasamePet/releases/latest)　·　[界面预览](docs/README.md)　·　[详细使用说明](使用说明.txt)　·　[反馈问题](https://github.com/Kakure-Anju/MurasamePet/issues)
 
 > **仅供个人非商业学习与参考。** [素材来源与许可](#素材来源与许可) · [许可全文](LICENSE)
 
@@ -105,6 +105,12 @@
 4. 在有写入权限的目录运行程序。设置、播放记录和提醒会保存在程序旁。测试时请使用单独的副本，在空工作目录运行带 `test` 参数的程序，测试会生成预览图并检查预设语音。
 
 </details>
+
+## AI 辅助说明
+
+开发过程中使用了 OpenAI Codex，协助编写和调试 C# 代码、调整界面布局、测试功能及整理文档。AI 也参与了日语语音的中文释义和场景分类。部分台词为适配桌宠互动做了意译，可能与原作语境有出入，欢迎通过 [Issues](https://github.com/Kakure-Anju/MurasamePet/issues) 提交语音编号和修正建议。
+
+运行桌宠无需 AI 服务或 API 密钥。可选的 Codex 联动仅用于查看本机任务状态和额度，日常对话使用预设台词和录音。
 
 ## 素材来源与许可
 
