@@ -1,0 +1,8 @@
+/*
+!/.gitignore
+!/README.md
+!/使用说明.txt
+!/build19.cmd
+!/v19/
+/v19/*
+!/v19/*.cs
