@@ -113,7 +113,7 @@ partial class Pet : Form {
  Offset BaseMotion(double u,double v,double t){
    // Inverse rotation around the upper body or the handhold.
    u-=P;v-=P;
-   double bounce=6*(launch+land)+5*Math.Sin(Math.PI*Clamp((t-settle-.32)/.31))*drop;
+   double bounce=6*(launch+land);
    double rise=carry*(29+3*Math.Sin((t-grabTime)*9));
    double px=u-128,py=v-center+rise-bounce;
    double a=128+px*cs+py*sn,b=center-px*sn+py*cs;
@@ -137,7 +137,12 @@ partial class Pet : Form {
  }
 
  Offset Motion(double u,double v,double t){
-  double scale=scene==19?ScalePet:ScalePet*(1-.065*Math.Sin(Math.PI*Clamp((t-changeAt)/.22)));double a=160+(u-160)/scale,b=FootY+(v-FootY)/scale;
+  double scale=LandingNow||scene==19?ScalePet:ScalePet*(1-.065*Math.Sin(Math.PI*Clamp((t-changeAt)/.22)));double a=160+(u-160)/scale,b=FootY+(v-FootY)/scale;
+  if(peeking){
+   double dx=a-160,dy=b-283;
+   a=160+dx*peekCos+dy*peekSin;
+   b=283-dx*peekSin+dy*peekCos;
+  }
   Offset off=Natural(a,b,t);
   off.x+=u-a;off.y+=v-b;return off;
  }
@@ -180,12 +185,12 @@ partial class Pet : Form {
   from=Location;to=target;duration=time;start=t;
  }
  void Advance(double t){
-  if(peeking||t<actEnd||sit||sleeping||pressed||ContextMenuStrip.Visible)return;
+  if(LandingNow){MoveLanding(t);return;}if(peeking||t<actEnd||sit||sleeping||pressed||ContextMenuStrip.Visible)return;
   if(duration>0){
    double f=Clamp((t-start)/duration);
-   double w=start==settle?Smooth(f):outfit>=2?RunProgress(f):Smooth((f-.09)/.82);double arc=start==settle||outfit>=2?0:Math.Sin(w*Math.PI)*Math.Min(46,Math.Max(0,Math.Min(from.Y,to.Y)-Screen.FromPoint(new Point(from.X+W/2,from.Y+H/2)).WorkingArea.Top+P));
+   double w=outfit>=2?RunProgress(f):Smooth((f-.09)/.82);double arc=outfit>=2?0:Math.Sin(w*Math.PI)*Math.Min(46,Math.Max(0,Math.Min(from.Y,to.Y)-Screen.FromPoint(new Point(from.X+W/2,from.Y+H/2)).WorkingArea.Top+P));
    Location=new Point(from.X+(int)Math.Round((to.X-from.X)*w),from.Y+(int)Math.Round((to.Y-from.Y)*w-arc));
-   if(f>=1){duration=0;if(start==settle){Remember();OptionalReaction(t-dizzy<3?17:6,t);}resume=t+4+rng.NextDouble()*7;}
+   if(f>=1){duration=0;resume=t+4+rng.NextDouble()*7;}
   }else if(free&&t>=resume&&t-affection>1.4){
    var a=Screen.FromControl(this).WorkingArea;
    int direction=Left+W/2<a.Left+a.Width/2?1:-1;
@@ -201,16 +206,18 @@ partial class Pet : Form {
   down=t;
   if(stroke>=52&&t-affection>1.25){bool wasSleeping=sleeping,makeup=t-lastProtest<10;Wake(t);Pat(t);angry=-10;affection=t;stroke=0;if(!wasSleeping&&(makeup||t-lastPat>5)&&(makeup||t>=audioEnd)){Say(makeup?14:pats>1?15:1,t);lastPat=t;}}
  }
- void BeginDrag(Point pt,double t){if(!drag&&Math.Abs(pt.X-grab.X)+Math.Abs(pt.Y-grab.Y)>4){Detach();swings=sign=0;angry=-10;taps=0;Say(3,t);angle=angularSpeed=0;previous=Cursor.Position;drag=true;grabTime=t;affection=-10;}}
+ void BeginDrag(Point pt,double t){if(!drag&&Math.Abs(pt.X-grab.X)+Math.Abs(pt.Y-grab.Y)>4){if(peeking)EndPeek(false);Detach();swings=sign=0;angry=-10;taps=0;Say(3,t);angle=angularSpeed=0;previous=samplePoint=Cursor.Position;releaseX=releaseY=0;sampledAt=t;drag=true;grabTime=t;affection=-10;}}
  void Release(){
   if(!pressed)return;
-  if(!drag)Tap(Now);waking=false;touched=Now;pressed=false;hover=false;
+  if(peeking)ReturnPeek(Now);else if(!drag)Tap(Now);waking=false;touched=Now;pressed=false;hover=false;
   if(drag){
    var r=Screen.FromPoint(Cursor.Position).WorkingArea;
    var end=Fit(new Point(Left,Top+(int)(22*ScalePet)),r);
    // Preserve the drop point while the sprite settles.
    
-   drop=Smooth((Now-grabTime)/.14);settle=Now;Fly(end,.64,settle);
+   drop=Smooth((Now-grabTime)/.14);settle=Now;
+   int side=DragEdge(Cursor.Position,r);
+   if(side==0||!StartPeek(Screen.FromPoint(Cursor.Position),side,end,settle))LandAt(end,settle);
   }
   if(drag&&Now-dizzy<3)dizzy=Now;drag=false;resume=Now+4;
  }
@@ -240,12 +247,12 @@ partial class Pet : Form {
   PollMusic();
   double t=watch.Elapsed.TotalSeconds,b=t-next;
   FinishNap(t);PollCodex(t);PlayAlert();
-  if(!MenuActive&&!paused&&!GamePaused){Peek(t);Perching(t);Rest(t);Ambient(t);Advance(t);}else if((paused||GamePaused)&&pending>=0&&t>=pending){pending=-1;Respond(0,t);}if(b>.27)next=t+(rng.Next(9)==0?.14:2.4+rng.NextDouble()*3.9);
+  if(LandingNow)MoveLanding(t);else if(peeking)Peek(t);else if(!MenuActive&&!paused&&!GamePaused){Perching(t);Rest(t);Ambient(t);Advance(t);}else if((paused||GamePaused)&&pending>=0&&t>=pending){pending=-1;Respond(0,t);}if(b>.27)next=t+(rng.Next(9)==0?.14:2.4+rng.NextDouble()*3.9);
   int k=b<0||b>.27?0:(int)Math.Round(4*Clamp(Math.Min(b/.095,(.27-b)/.125)));
   var mouse=Cursor.Position;
   double x=follow?(mouse.X-Left-P-130)/145.0:0,y=follow?(mouse.Y-Top-FootY+(FootY-P-83)*ScalePet)/145.0:0;
   if(drag){
-   Point pin=Pin();
+   TrackLift(mouse,t);Point pin=Pin();
    double gripEase=Smooth((t-grabTime)/.13);
    int hx=grab.X+(int)Math.Round((pin.X-grab.X)*gripEase);
    int hy=grab.Y+(int)Math.Round((pin.Y-grab.Y)*gripEase);
@@ -253,12 +260,12 @@ partial class Pet : Form {
   }
   Pose(t,mouse);if(Math.Abs(bank)>.08){x=bank*3;y=-.45;}double len=Math.Sqrt(1+x*x+y*y);
   gx+=(x/len-gx)*.18;gy+=(y/len-gy)*.18;
-  int pose=ListenPose(Expression(t,k),t);if(MenuActive)pose=wheel.Preview(pose);pose=AnimatePose(pose,t);if(scene!=pose&&scene!=14&&scene!=15&&pose!=14&&pose!=15&&(scene>=14||pose>=14)&&!(outfit>=2&&(scene==16||scene==18||pose==16||pose==18)))changeAt=t;Render(t,pose);Notes(t);Flash(t);Hearts(t-affection);if(!MenuActive)Overlay(t);else HideSubtitle();ClockPaint(t);
+  int pose=ListenPose(Expression(t,k),t);if(MenuActive)pose=wheel.Preview(pose);pose=AnimatePose(pose,t);if(!LandingNow&&scene!=pose&&scene!=14&&scene!=15&&pose!=14&&pose!=15&&(scene>=14||pose>=14)&&!(outfit>=2&&(scene==16||scene==18||pose==16||pose==18)))changeAt=t;Render(t,pose);Notes(t);Flash(t);Hearts(t-affection);if(!MenuActive)Overlay(t);else HideSubtitle();ClockPaint(t);
   Point pos=Location,zero=Point.Empty;Size sz=new Size(W,H);int blend=0x1000000|(alpha<<16);
   if(!UpdateLayeredWindow(Handle,IntPtr.Zero,ref pos,ref sz,dc,ref zero,0,ref blend,2))throw new Exception("UpdateLayeredWindow failed");
  }
  Pet(){
-  Text="Murasame 1.9.10 · 桌面陪伴";FormBorderStyle=FormBorderStyle.None;ShowInTaskbar=false;TopMost=true;
+  Text="Murasame 1.10.1 · 桌面陪伴";FormBorderStyle=FormBorderStyle.None;ShowInTaskbar=false;TopMost=true;
   StartPosition=FormStartPosition.Manual;Size=new Size(W,H);
   var area=Screen.PrimaryScreen.WorkingArea;Location=new Point(area.Right-W+P-18,area.Bottom-H+P);
   LoadArt();LoadPoses();Recall();dc=CreateCompatibleDC(IntPtr.Zero);
@@ -284,7 +291,7 @@ partial class Pet : Form {
    if(e.Button==MouseButtons.Middle){AbortWheel();if((ModifierKeys&Keys.Alt)!=0)OpenTime(0);else if((ModifierKeys&Keys.Shift)!=0)ToggleQuota();else ToggleMusic();return;}
    if(e.Button==MouseButtons.Right){OpenWheel(Cursor.Position);return;}if(MenuActive){wheel.Fold(null);return;}
    if(e.Button!=MouseButtons.Left)return;
-   actEnd=-10;if(peeking){peeking=false;Location=Fit(Location,Screen.FromControl(this).WorkingArea);}waking=sleeping;Wake(Now);grab=e.Location;pressed=true;Capture=true;hover=Head(grab);duration=0;
+   actEnd=-10;waking=sleeping;Wake(Now);grab=e.Location;pressed=true;Capture=true;hover=Head(grab);duration=0;
    lastMouse=Cursor.Position;stroke=0;
   };
   MouseMove+=(s,e)=>{
@@ -292,13 +299,13 @@ partial class Pet : Form {
    if(pressed){
     BeginDrag(e.Location,Now);
     if(drag)hover=false;
-   }else if(Head(e.Location))Stroke(pt,Now);
+   }else if(!peeking&&Head(e.Location))Stroke(pt,Now);
    else stroke=0;
    lastMouse=pt;
   };
   MouseCaptureChanged+=delegate{if(!Capture)Release();};
   MouseUp+=(s,e)=>{if(e.Button==MouseButtons.Right&&MenuActive)wheel.RightUp(Cursor.Position);else Release();Capture=false;};
-  FormClosing+=(sender,e)=>{normalExit=e.CloseReason==CloseReason.UserClosing;if(host!=null){host.Dispose();host=null;}if(timeForm!=null)timeForm.Close();if(mini!=null)mini.Close();monitor=null;AbortWheel();Remember();};timer.Tick+=delegate{Tick();};
+  FormClosing+=(sender,e)=>{SaveSteam();normalExit=e.CloseReason==CloseReason.UserClosing;if(host!=null){host.Dispose();host=null;}if(timeForm!=null)timeForm.Close();if(mini!=null)mini.Close();monitor=null;AbortWheel();Remember();};timer.Tick+=delegate{Tick();};
  }
  protected override void OnShown(EventArgs e){base.OnShown(e);watch.Start();StartClock();InitUpdates();if(Visible){Tick();timer.Start();}}
  protected override void Dispose(bool disposing){
@@ -310,7 +317,7 @@ partial class Pet : Form {
   if(args.Length==1&&args[0]=="test"){testing=true;
    foreach(var file in System.IO.Directory.GetFiles(Library,"*.wav")){double len;using(var stream=new System.IO.MemoryStream(Sample(System.IO.Path.GetFileNameWithoutExtension(file),28,out len)))using(var sound=new System.Media.SoundPlayer(stream)){sound.Load();}if(len<=0)throw new Exception("sample");}
    using(var p=new Pet()){
-    var stop=new Timer{Interval=900};stop.Tick+=delegate{stop.Stop();p.Hide();Application.ExitThread();};stop.Start();Settings=System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory,Guid.NewGuid().ToString()+".ini");p.volume=0;p.Show();p.TestGaming();p.Updates();
+    var stop=new Timer{Interval=900};stop.Tick+=delegate{stop.Stop();p.Hide();Application.ExitThread();};stop.Start();Settings=System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory,Guid.NewGuid().ToString()+".ini");p.volume=0;p.Show();p.TestGaming();p.TestSteam();p.CheckLanding();p.Updates();
     if(p.captions.Count==0||p.captions.Count!=System.IO.Directory.GetFiles(Library,"*.wav").Length)throw new Exception("Voice and subtitle counts differ");
     foreach(var pair in p.captions){
      double seconds;Sample(pair.Key,0,out seconds);

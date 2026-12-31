@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.IO;
 using System.Drawing;
 using System.Drawing.Drawing2D;
@@ -50,7 +50,7 @@ partial class Pet {
   if(swings>=4){dizzy=t;swings=0;}
  }
  int Expression(double t,int blink){
-  if(peeking)return 0;if(drag||carry>.35)return 19;if(t-dizzy<3)return 8;
+  if(peeking)return blink;if(drag||carry>.35)return 19;if(t-dizzy<3)return 8;
 
   if(sleeping)return 15;
   if(t-lastProtest<5&&protests>=3)return t-lastProtest<1.4?11:22;
@@ -149,7 +149,7 @@ partial class Pet {
  [DllImport("user32.dll")]static extern bool IsWindowVisible(IntPtr hwnd);
  IntPtr perch;
  double findAt;
- void Detach(){if(peeking){peeking=false;Location=home;}perch=IntPtr.Zero;findAt=0;sit=false;}
+ void Detach(){if(peeking)EndPeek(true);perch=IntPtr.Zero;findAt=0;sit=false;}
  void Perching(double t){
   if(findAt>0&&t>=findAt){findAt=0;perch=GetForegroundWindow();if(perch==Handle)perch=IntPtr.Zero;}
   if(perch==IntPtr.Zero)return;
@@ -180,7 +180,7 @@ partial class Pet {
    });
   }
   acts.DropDownItems.Add("屏幕边缘探头",null,delegate{
-   move.Checked=false;Detach();Wake(Now);duration=0;home=Location;peekAt=Now;peeking=true;OptionalReaction(7,Now);
+   StartPeek(Screen.FromControl(this),0,Location,Now);
   });
   var settings=new ToolStripMenuItem("外观与行为");menu.Items.Add(settings);
   var size=new ToolStripMenuItem("角色大小");settings.DropDownItems.Add(size);
@@ -217,7 +217,7 @@ partial class Pet {
    b.Save("poses-preview.png",ImageFormat.Png);
   }
   zoom=60;Render(44,18);zoom=100;
-  home=Location;peeking=true;peekAt=45;Peek(47);Peek(51);
+  CheckPeek();
   if(Location!=home||peeking)throw new Exception("peek");
   var initial=Location;
   using(var host=new Form()){
@@ -233,19 +233,98 @@ partial class Pet {
 
 
 partial class Pet {
- double peekAt=-20;
- Point home;
+ double peekAt,peekCos=1,peekSin,peekReturn=-1,peekShy,peekLast;
+ Point home,peekOrigin,peekBack;
+ Rectangle peekArea;
+ int peekSide;
  bool peeking;
- void Peek(double t){
-  if(!peeking)return;
-  double f=(t-peekAt)/5;
-  if(f>=1){Location=home;peeking=false;return;}
-  var a=Screen.FromPoint(new Point(home.X+160,home.Y+160)).WorkingArea;
-  bool right=home.X+160>a.Left+a.Width/2;
-  double w=Smooth(f/.28)*Smooth((1-f)/.28);
-  int end=(right?a.Right:a.Left)-160;
-  Location=new Point(home.X+(int)((end-home.X)*w),home.Y);
+ static bool OpenEdge(Rectangle bounds,int side,int y,Rectangle[] monitors){
+  // Transparent margins can straddle screens, but the visible sprite must not.
+  var strip=new Rectangle(side<0?bounds.Left-W/2:bounds.Right,y,W/2,H);
+  foreach(var other in monitors)if(other!=bounds&&other.IntersectsWith(strip))return false;
+  return true;
  }
+ static int DragEdge(Point p,Rectangle area){
+  return p.X<=area.Left+16?-1:p.X>=area.Right-17?1:0;
+ }
+ bool StartPeek(Screen screen,int side,Point back,double t){
+  Rectangle area=screen.WorkingArea;
+  Screen[] all=Screen.AllScreens;
+  Rectangle[] monitors=Array.ConvertAll(all,s=>s.Bounds);
+  bool manual=side==0;
+  if(manual)side=back.X+W/2<area.Left+area.Width/2?-1:1;
+  if(!OpenEdge(screen.Bounds,side,back.Y,monitors)){
+   if(!manual||!OpenEdge(screen.Bounds,-side,back.Y,monitors)){
+    if(manual){line="这里连着另一块屏幕，换个外侧边缘吧。";until=t+2;}
+    return false;
+   }
+   side=-side;
+  }
+  Detach();Wake(t);duration=0;actEnd=-10;bank=wind=angle=angularSpeed=0;
+  home=back;peekOrigin=Location;peekSide=side;peekArea=area;
+  peekAt=peekLast=t;peekReturn=-1;peekShy=0;peekSin=0;peekCos=1;
+  peeking=true;OptionalReaction(7,t);return true;
+ }
+ void EndPeek(bool restore){
+  peeking=false;peekCos=1;peekSin=0;
+  if(restore)Location=home;
+ }
+ void ReturnPeek(double t){
+  if(peekReturn>=0)return;
+  peekReturn=t;peekBack=Location;returnAngle=Math.Atan2(peekSin,peekCos);
+ }
+ double returnAngle;
+ void Peek(double t){
+  if(!peeking||pressed)return;
+  double age=t-peekAt;
+  if(age>=4.9)ReturnPeek(t);
+  if(peekReturn>=0){
+   double q=Smooth((t-peekReturn)/.65);
+   if(q>=1){EndPeek(true);touched=t;resume=t+4;Remember();return;}
+   peekCos=Math.Cos(returnAngle*(1-q));peekSin=Math.Sin(returnAngle*(1-q));
+   Location=new Point(peekBack.X+(int)Math.Round((home.X-peekBack.X)*q),peekBack.Y+(int)Math.Round((home.Y-peekBack.Y)*q));
+   return;
+  }
+  int edge=peekSide<0?peekArea.Left:peekArea.Right;
+  double enter=Smooth(age/.82),look=Smooth((age-.83)/.44);
+  var mouse=Cursor.Position;
+  bool near=!testing&&age>1.6&&Math.Abs(mouse.X-edge)<90*ScalePet&&Math.Abs(mouse.Y-home.Y-FootY+(FootY-115)*ScalePet)<88*ScalePet;
+  peekShy+=((near?1:0)-peekShy)*(1-Math.Exp(-Math.Max(0,t-peekLast)*8));peekLast=t;
+  double bob=Math.Sin((age-1.25)*3.2);
+  double lean=look*(.407+.032*bob-.074*peekShy);
+  peekCos=Math.Cos(lean);peekSin=-peekSide*Math.Sin(lean);
+  double outside=48+look*(8+4*peekShy);
+  int target=edge-W/2+(int)Math.Round(peekSide*outside*ScalePet);
+  Location=new Point(peekOrigin.X+(int)Math.Round((target-peekOrigin.X)*enter),
+   peekOrigin.Y+(int)Math.Round((home.Y-peekOrigin.Y)*enter+look*ScalePet*(3*bob+5*peekShy)));
+ }
+ void CheckPeek(){
+  var left=new Rectangle(-1920,0,1920,1080);var right=new Rectangle(0,0,1920,1080);
+  var pair=new[]{left,right};
+  if(OpenEdge(left,1,100,pair)||OpenEdge(right,-1,100,pair)||!OpenEdge(left,-1,100,pair)||!OpenEdge(right,1,100,pair)
+   ||DragEdge(new Point(-1920,500),left)!=-1||DragEdge(new Point(1919,500),right)!=1||DragEdge(new Point(100,400),right)!=0)throw new Exception("peek boundary");
+  Point saved=Location;int old=outfit;
+  using(var img=new Bitmap(8*112,320))
+  using(var g=Graphics.FromImage(img)){
+   g.Clear(Color.LavenderBlush);
+   for(int n=0;n<4;n++){
+    Dress(n);changeAt=-10;cs=1;sn=0;carry=0;center=174;
+    for(int side=-1;side<=1;side+=2){
+     peekAt=peekLast=45;peeking=true;peekReturn=-1;peekShy=0;peekSide=side;peekArea=Screen.PrimaryScreen.WorkingArea;
+     peekOrigin=home=saved;Peek(46.3);Render(46.3,0);
+     int edge=side<0?peekArea.Left:peekArea.Right;
+     int x=(n*2+(side+1)/2)*112;
+     g.FillRectangle(side<0?Brushes.LavenderBlush:Brushes.AliceBlue,x,0,112,320);g.SetClip(new Rectangle(x,0,112,320));
+     using(var f=new Bitmap(W,H,W*4,PixelFormat.Format32bppPArgb,bits))g.DrawImageUnscaled(f,x+(side<0?0:112)+Left-edge,-54);
+     g.ResetClip();if(side<0)ReturnPeek(46.4);Peek(50);Peek(51);
+     if(Location!=saved||peeking||peekSin!=0)throw new Exception("peek return");
+    }
+   }
+   img.Save("peek.png",ImageFormat.Png);
+  }
+  Dress(old);
+ }
+
  void Flash(double t){
   double f=(t-actStart)/.53;
   if(outfit>0||scene!=21||f<0||f>=1)return;

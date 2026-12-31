@@ -54,15 +54,15 @@ partial class Pet {
    var r=new int[4];bool full=GetWindowRect(h,r)&&Covers(Screen.FromHandle(h).Bounds,r);
    int state=0;
    try{if(SHQueryUserNotificationState(out state)!=0)state=0;}catch(EntryPointNotFoundException){}
-   return MatchGame(gp,name,full,state==3);
+   if(steamActive!=null&&pid==steamPid&&!Listed(gp.Except,name)){name=steamActive.Name;return "Steam 前台";}return MatchGame(gp,name,full,state==3);
   }catch(Exception){return "";}
  }
  void InitGame(){
   try{if(File.Exists(gameFile))gp=new JavaScriptSerializer().Deserialize<GamePrefs>(File.ReadAllText(gameFile))??gp;}catch(Exception){}
-  gp.Delay=Math.Max(0,Math.Min(300,gp.Delay));PollGame();
+  LoadSteam();gp.Delay=Math.Max(0,Math.Min(300,gp.Delay));PollGame();
  }
  void PollGame(){
-  string name;var reason=DetectGame(out name);GameUpdate(name,reason,Now);
+  PollSteam();string name;var reason=DetectGame(out name);GameUpdate(name,reason,Now);
  }
  void GameUpdate(string name,string reason,double t){
   if(gp.Enabled&&reason!=""){
@@ -124,7 +124,7 @@ partial class Pet {
      if(!Listed(lists[n].Text,s))lists[n].Text=(lists[n].Text.Trim()+Environment.NewLine+s).Trim();
     }));
    }
-   f.Controls.Add(Tile("取消",392,466,136,delegate{f.Close();}));
+   f.Controls.Add(Tile("Steam 游戏陪伴",26,466,228,SteamStats));f.Controls.Add(Tile("取消",392,466,136,delegate{f.Close();}));
    f.Controls.Add(Tile("保存设置",540,466,170,delegate{
     var g=new GamePrefs{Enabled=sw[0].Checked,Fullscreen=sw[1].Checked,Mute=sw[2].Checked,HidePet=sw[3].Checked,Pause=sw[4].Checked,Quiet=sw[5].Checked,BlockCodex=sw[6].Checked,ShowTimers=sw[7].Checked,Delay=(int)delay.Value,Games=String.Join(",",Names(lists[0].Text)),Except=String.Join(",",Names(lists[1].Text))};
     try{File.WriteAllText(gameFile,new JavaScriptSerializer().Serialize(g));}catch(Exception ex){MessageBox.Show(f,ex.Message);return;}

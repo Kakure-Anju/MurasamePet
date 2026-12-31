@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Drawing.Imaging;
@@ -36,7 +36,7 @@ partial class Pet {
  double sincePose=-10;
  static int Posture(int pose){return pose==14?1:pose==15?2:0;}
  int AnimatePose(int requested,double t){
-  int nextPose=Posture(requested);
+  if(LandingNow){posture=goal=originPose=0;sincePose=-10;return LandingFrame(t,requested<=4?requested:0);}int nextPose=Posture(requested);
   fold=0;headRoll=0;runDip=runLean=0;
   double held=Math.Max(0,t-grabTime),pulse=(held+3.1)%4.8;
   struggle=drag?Smooth(held/.4)*Smooth(pulse/.23)*Smooth((1.18-pulse)/.42)*Math.Sin(pulse*14):0;
@@ -67,7 +67,7 @@ partial class Pet {
   return requested;
  }
  Offset Natural(double a,double b,double t){
-  if(scene==19)return Hanging(a,b,t);
+  if(LandingNow)return LandMotion(a,b,t);if(scene==19)return Hanging(a,b,t);
   double x=a-160;
   double y=b-runDip*Smooth((366-b)/150)-fold*(scene==15?6:18)*Smooth((362-b)/152);
   double u=a+(y-360)*runLean;

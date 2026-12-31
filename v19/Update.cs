@@ -12,7 +12,7 @@ using System.Web.Script.Serialization;
 using System.Threading.Tasks;
 
 static class PetPackages {
- public const string VersionText="1.9.10", Repo="https://github.com/Kakure-Anju/MurasamePet";
+ public const string VersionText="1.10.1", Repo="https://github.com/Kakure-Anju/MurasamePet";
  public static readonly string Home=AppDomain.CurrentDomain.BaseDirectory;
  static readonly string[] settings={"companion.ini","menu.ini","typography.ini","voice-lists.ini","voice-v05.ini","heard.tsv","music.ini","codex-nap.ini","codex-voices.ini","game-mode.json","time.json","time.json.bak","updates.ini"};
  public static string Folder(string root){return Path.Combine(root,"配置备份");}

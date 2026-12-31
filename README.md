@@ -2,7 +2,7 @@
 
 《千恋万花》丛雨的非官方 Windows 桌宠。她可以坐在任务栏旁陪你工作，换上浴衣听歌摇扇，也会在番茄钟结束时提醒你休息。
 
-**[下载 Windows 完整便携版 v1.9.10（约 69 MiB）](https://github.com/Kakure-Anju/MurasamePet/releases/download/v1.9.10/MurasamePet-v1.9.10-Windows.zip)**　·　[最新发布与校验值](https://github.com/Kakure-Anju/MurasamePet/releases/latest)　·　[界面预览](docs/README.md)　·　[详细使用说明](使用说明.txt)　·　[反馈问题](https://github.com/Kakure-Anju/MurasamePet/issues)
+**[下载 Windows 完整便携版 v1.10.1（约 69 MiB）](https://github.com/Kakure-Anju/MurasamePet/releases/download/v1.10.1/MurasamePet-v1.10.1-Windows.zip)**　·　[最新发布与校验值](https://github.com/Kakure-Anju/MurasamePet/releases/latest)　·　[界面预览](docs/README.md)　·　[详细使用说明](使用说明.txt)　·　[反馈问题](https://github.com/Kakure-Anju/MurasamePet/issues)
 
 > **仅供个人非商业学习与参考。** [素材来源与许可](#素材来源与许可) · [许可全文](LICENSE)
 
@@ -12,7 +12,7 @@
 
 ## 第一次使用
 
-1. 建议使用 Windows 10 或 11 的 64 位系统。在发布页的 **Assets** 中下载 **`MurasamePet-v1.9.10-Windows.zip`**。标有 **Source code** 的压缩包供开发参考，不能直接运行。
+1. 建议使用 Windows 10 或 11 的 64 位系统。在发布页的 **Assets** 中下载 **`MurasamePet-v1.10.1-Windows.zip`**。标有 **Source code** 的压缩包供开发参考，不能直接运行。
 2. 将整个压缩包解压到有写入权限的文件夹，例如 `D:\MurasamePet`。请保留程序旁的 `voices` 文件夹，避免只拖出一个 EXE。
 3. 双击 `Murasame.exe`。右键点击丛雨，选择「角色 → 换装」试试四套服装，或选择「控制面板 → 外观行为」调整大小、透明度和字号。
 
@@ -34,6 +34,10 @@
 | 双击系统托盘里的丛雨头像 | 隐藏或显示丛雨 |
 
 ## 陪伴与互动
+
+**松手落地**　停稳再松手，丛雨会轻轻站稳。普通拖动后会屈膝缓冲，快速松手会踉跄一下。反复提起或摇晃时，她偶尔会坐下再起身。落地时可以随时重新提起。
+
+**屏幕边缘探头**　拖到工作区左右外缘 16 像素内松手，或从环形菜单选择「探头」。鼠标靠近时她会稍微缩回，单击可让她提前回来，也可以直接拖出。两块屏幕相接处不会触发。
 
 - **四套服装**　刀服、浴衣、制服和私服各有动作表现。换上浴衣可以摇团扇、赏灯，制服可以理领结、读书，私服可以提袖行礼、展袖起舞。
 - **活动方式**　可固定陪伴、自由移动、坐下、停靠任务栏或跟随窗口。选择窗口跟随后，在 3 秒内点击目标窗口，并在窗口上方留出空间。
@@ -64,6 +68,14 @@
 
 窗口化游戏可以加入游戏名单。普通全屏应用也可能触发识别，可将误判的应用加入排除名单，或关闭「识别普通全屏窗口」。排除名单优先。
 
+
+### Steam 游戏陪伴
+
+从托盘右键菜单或「控制面板 → 系统设置 → Steam 游戏陪伴」开启，默认关闭。丛雨会根据前台程序路径和本地 Steam 安装清单识别游戏。开启游戏模式时，匹配的窗口化游戏也会触发静音、隐藏等设置。
+
+- 可查看每款游戏的今日时长、累计时长和最近游玩时间。仅统计桌宠运行期间的前台时间，切出即暂停，不读取 Steam 账号历史。
+- 本地游戏库每五分钟刷新，也可手动刷新。目录外的启动器可能无法识别，误计的工具可以加入游戏模式的排除名单。
+- 记录保存在程序旁的 steam-companion.json，可在面板清空，不随配置备份迁移。
 
 ### 音乐播放
 
@@ -113,7 +125,7 @@
 
 在 64 位 Windows 上使用 .NET Framework 4.x 自带的 C# 编译器。先确认本机存在 [build19.cmd](build19.cmd) 引用的编译器、Windows Runtime 引用程序集和 Windows.Media 等元数据文件。
 
-1. 自备有权使用的资源。构建脚本中每个 `/resource:文件,名称` 参数都列出了所需相对路径和嵌入名称。角色、动作、服装和界面图片放在 `assets` 和 `outfits1716-1717`。动画按固定坐标取图，请对照 [Art.cs](v19/Art.cs) 和 [Wardrobe.cs](v19/Wardrobe.cs) 核对布局。
+1. 自备有权使用的资源。构建脚本中每个 `/resource:文件,名称` 参数都列出了所需相对路径和嵌入名称。角色、动作、服装和界面图片放在 `assets` 和 `outfits1716-1717`。启动图标放在 assets/Murasame.ico。动画按固定坐标取图，请对照 [Art.cs](v19/Art.cs) 和 [Wardrobe.cs](v19/Wardrobe.cs) 核对布局。
 2. 创建 UTF-8 编码的 `voice2/merged.tsv`，每行按「语音编号、一个制表符、显示文字」排列，无表头。语音编号应与 [Lists.cs](v19/Lists.cs) 和各功能的预设一致。
 3. 在项目根目录运行 `build19.cmd`，生成 `v19/Murasame.exe`。在程序旁的 `voices` 文件夹放置以语音编号命名的 16 位 PCM WAV 文件。音频读取格式见 [Voice.cs](v19/Voice.cs)。
 4. 在有写入权限的目录运行程序。设置、播放记录和提醒会保存在程序旁。测试时请使用单独的副本，在空工作目录运行带 `test` 参数的程序，测试会生成预览图并检查预设语音。
