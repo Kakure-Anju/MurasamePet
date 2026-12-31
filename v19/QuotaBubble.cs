@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Windows.Forms;
@@ -144,14 +144,14 @@ partial class Pet {
   }
  }
  void NotifyCodex(string msg,int kind){
-  if(!codexOn||!notices||paused||!Visible||msg=="")return;
+  if(NoGameAlerts||!codexOn||!notices||paused||!Visible||msg=="")return;
   OpenQuota(msg.Trim());
   queuedAlert=kind;alertDeadline=Now+6;PlayAlert();
  }
  void PlayAlert(){
   if(queuedAlert<0)return;
   double t=Now;
-  if(!alertSound||!codexOn||!notices||muted||volume<=0||paused||!Visible||chooser!=null||t> alertDeadline){queuedAlert=-1;return;}
+  if(NoGameAlerts||!alertSound||!codexOn||!notices||muted||volume<=0||paused||!Visible||chooser!=null||t> alertDeadline){queuedAlert=-1;return;}
   if(t<audioEnd||pending>=0||drag||MenuActive)return;
   string id=alerts[queuedAlert];queuedAlert=-1;
   if(id!="")Play(id,false,t);

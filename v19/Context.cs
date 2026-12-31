@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.IO;
 using System.Collections.Generic;
 using System.Windows.Forms;
@@ -30,7 +30,7 @@ partial class Pet {
   return "分配 "+used.Count+"/"+captions.Count+"   ·   已播 "+history.Count+" 条";
  }
  void Ambient(double t){
-  if(Focusing)return;
+  if(Focusing||(gaming&&gp.Quiet))return;
   if(Listening)return;
   if(testing||!autoTalk||chooser!=null||sleeping||pressed||ContextMenuStrip.Visible||pending>=0||t<audioEnd||t<until||t<quietUntil||duration>0||t<actEnd)return;
   if(!greeted){

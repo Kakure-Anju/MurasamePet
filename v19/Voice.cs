@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Drawing;
 using System.Drawing.Imaging;
 using System.Drawing.Drawing2D;
@@ -62,7 +62,7 @@ partial class Pet {
   line=Chinese(id);
   try{
    double len;var data=Sample(id,volume,out len);
-   if(volume>0&&(!muted||audition)){
+   if(volume>0&&!GameSilent&&(!muted||audition)){
     memory=new MemoryStream(data);player.Stream=memory;player.Load();player.Play();if(!audition)Heard(id);
    }
    audioEnd=t+len;until=t+Math.Max(1.8,len+.42);

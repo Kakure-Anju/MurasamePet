@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Linq;
 using System.Drawing;
 using System.IO;
@@ -31,7 +31,7 @@ partial class Pet{
  readonly Queue<Request> requests=new Queue<Request>();
  readonly string musicFile=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"music.ini");
  MusicCard card;
- bool Listening{get{return musicOn&&track.playing&&!paused;}}
+ bool Listening{get{return musicOn&&track.playing&&!paused&&!GamePaused;}}
  static bool WebPlayer(string id){
   string key=PlayerAudio.ProcessKey(id);return new[]{"chrome","firefox","brave","msedge","opera","vivaldi","browser"}.Any(x=>key.Contains(x));
  }
@@ -204,7 +204,7 @@ partial class Pet{
   if(track.note!=""&&card==null&&Visible&&!MenuActive&&!drag)ShowMusic(true);
   if(card!=null){if(track.note!=""){if(!card.Visible&&Visible&&!MenuActive&&!drag)ShowMusic(true);card.Status(track.note);}card.Invalidate();}
  }
- void ShowMusic(bool brief){
+ void ShowMusic(bool brief){if(brief&&gaming)return;
   if(BubbleOpen){if(brief)return;bubble.Hide();}
   if(card==null||card.IsDisposed)card=new MusicCard(this);
   card.Open(brief);checkAt=0;

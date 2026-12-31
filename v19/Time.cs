@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.IO;
 using System.Drawing;
 using System.Drawing.Drawing2D;
@@ -108,9 +108,9 @@ partial class Pet {
    using(var pet=new Pet()){
     int x,y;if(args.Length==2&&int.TryParse(args[0],out x)&&int.TryParse(args[1],out y))pet.Location=Fit(new Point(x,y),Screen.FromPoint(new Point(x+W/2,y+H/2)).WorkingArea);
     Application.Run(pet);
-    if(!pet.normalExit)return;
+    if(!pet.normalExit||pet.maintenance)return;
     var a=pet.agenda;
-    if(!pet.muted&&pet.volume>0&&pet.captions.ContainsKey(a.Bye??"")){
+    if(!pet.GameSilent&&!pet.muted&&pet.volume>0&&pet.captions.ContainsKey(a.Bye??"")){
      try{double seconds;using(var mem=new MemoryStream(Sample(a.Bye,pet.volume,out seconds)))using(var sound=new SoundPlayer(mem))sound.PlaySync();}catch(Exception){}
     }
    }
@@ -119,7 +119,7 @@ partial class Pet {
  void StartClock(){
   if(testing)return;
   greeted=true;
-  host=new ClockHost(agenda,this);host.Start();
+  host=new ClockHost(agenda,this);host.Start();InitGame();
   if(!agenda.Items.Any(x=>x.Ready(Sec()))&&!muted&&volume>0&&captions.ContainsKey(agenda.Hello??""))Play(agenda.Hello,false,Now);
  }
  class ClockHost:IDisposable {
@@ -130,7 +130,7 @@ partial class Pet {
   Label badge;
   class Delivery {public long Next;public int Count;}
   readonly Dictionary<TimedItem,Delivery> sent=new Dictionary<TimedItem,Delivery>();
-  public ClockHost(Agenda data,Pet owner){a=data;p=owner;beat.Tick+=delegate{Check();};}
+  public ClockHost(Agenda data,Pet owner){a=data;p=owner;beat.Tick+=delegate{p.PollGame();Check();};}
   public void Start(){beat.Start();}
   public void Dispose(){beat.Dispose();Clear();}
   void Clear(){if(notice!=null)notice.Dispose();notice=null;current=null;}
@@ -141,6 +141,7 @@ partial class Pet {
    sent.Remove(job);Clear();Persist(a);p.RefreshTimers();
   }
   public void Check(){
+   if(p.gaming&&!p.gp.ShowTimers){if(current!=null)Clear();return;}
    long now=Sec();
    foreach(var k in sent.Keys.Where(x=>!a.Items.Contains(x)||!x.Ready(now)).ToList())sent.Remove(k);
    var due=a.Items.Where(x=>x.Ready(now)).OrderByDescending(x=>x.Level).ThenBy(x=>x.Due).FirstOrDefault();
@@ -160,7 +161,7 @@ partial class Pet {
    if((p.Now<p.audioEnd||p.chooser!=null||p.pending>=0||p.MenuActive))return;
    delivery.Count++;delivery.Next=now+30;
    string clip=a.Clip(current);
-   if(p.captions.ContainsKey(clip)&&!p.muted&&p.volume>0)p.Play(clip,false,p.Now);
+   if(!p.gaming&&p.captions.ContainsKey(clip)&&!p.muted&&p.volume>0)p.Play(clip,false,p.Now);
   }
   public void Verify(){Shot(notice,"reminder");Done(true);}
   public void ShowNotice(){

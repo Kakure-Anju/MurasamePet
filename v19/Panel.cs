@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Drawing.Imaging;
@@ -41,6 +41,7 @@ partial class Pet {
  }
  void AbortWheel(){if(MenuActive)wheel.Finish(false);}
  void Visibility(){
+  if(hiddenForGame){gameOverride=true;ApplyGame();return;}
   AbortWheel();
   if(Visible){HideSubtitle();if(BubbleOpen)bubble.Hide();queuedAlert=-1;if(card!=null)card.Hide();Silence();Hide();timer.Stop();}
   else{touched=Now;resume=Now+1;Show();timer.Start();Tick();}
@@ -63,6 +64,8 @@ partial class Pet {
   var display=m.Items.Add("隐藏",null,delegate{Visibility();});
   var halt=m.Items.Add("暂停",null,delegate{PausePet();});
   var sound=m.Items.Add("静音",null,delegate{SwitchMute();});
+  m.Items.Add("更新与备份",null,delegate{Updates();});
+  m.Items.Add("游戏模式设置",null,delegate{GameSettings();});
   m.Items.Add("回到屏幕中央",null,delegate{CenterPet();});
   m.Items.Add("音乐卡片",null,delegate{if(!Visible)Visibility();ToggleMusic();});
   m.Items.Add("Codex 联动",null,delegate{if(!Visible)Visibility();ShowPanel(6);});
@@ -173,6 +176,8 @@ partial class Pet {
     Section(area,0,2,"陪伴方式");area.Controls.Add(Tile("返回固定陪伴",24,230,389,delegate{Command("固定陪伴");render(5);}));
     Section(area,1,0,"桌宠显示");area.Controls.Add(Tile(Visible?"隐藏丛雨":"显示丛雨",454,52,389,delegate{Visibility();render(5);}));
     Section(area,1,1,"桌面位置");area.Controls.Add(Tile("回到屏幕中央",454,141,389,delegate{CenterPet();render(5);}));
+    Section(area,1,2,"游戏模式");area.Controls.Add(Tile(gp.Enabled?"自动识别已开启  ·  设置":"自动识别已关闭  ·  设置",454,230,389,delegate{GameSettings();render(5);}));
+    area.Controls.Add(Tile("更新与备份",24,312,389,Updates));
     area.Controls.Add(Tile("退出丛雨桌宠",454,312,389,delegate{Close();}));
    }else CodexPage(area);
    if(styled)ScaleItems(area);area.ResumeLayout(true);area.Invalidate();

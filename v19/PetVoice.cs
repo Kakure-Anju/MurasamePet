@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Drawing;
 using System.Drawing.Imaging;
 using System.Drawing.Drawing2D;
@@ -240,7 +240,7 @@ partial class Pet : Form {
   PollMusic();
   double t=watch.Elapsed.TotalSeconds,b=t-next;
   FinishNap(t);PollCodex(t);PlayAlert();
-  if(!MenuActive&&!paused){Peek(t);Perching(t);Rest(t);Ambient(t);Advance(t);}else if(paused&&pending>=0&&t>=pending){pending=-1;Respond(0,t);}if(b>.27)next=t+(rng.Next(9)==0?.14:2.4+rng.NextDouble()*3.9);
+  if(!MenuActive&&!paused&&!GamePaused){Peek(t);Perching(t);Rest(t);Ambient(t);Advance(t);}else if((paused||GamePaused)&&pending>=0&&t>=pending){pending=-1;Respond(0,t);}if(b>.27)next=t+(rng.Next(9)==0?.14:2.4+rng.NextDouble()*3.9);
   int k=b<0||b>.27?0:(int)Math.Round(4*Clamp(Math.Min(b/.095,(.27-b)/.125)));
   var mouse=Cursor.Position;
   double x=follow?(mouse.X-Left-P-130)/145.0:0,y=follow?(mouse.Y-Top-FootY+(FootY-P-83)*ScalePet)/145.0:0;
@@ -258,7 +258,7 @@ partial class Pet : Form {
   if(!UpdateLayeredWindow(Handle,IntPtr.Zero,ref pos,ref sz,dc,ref zero,0,ref blend,2))throw new Exception("UpdateLayeredWindow failed");
  }
  Pet(){
-  Text="Murasame 1.9.8 · 桌面陪伴";FormBorderStyle=FormBorderStyle.None;ShowInTaskbar=false;TopMost=true;
+  Text="Murasame 1.9.10 · 桌面陪伴";FormBorderStyle=FormBorderStyle.None;ShowInTaskbar=false;TopMost=true;
   StartPosition=FormStartPosition.Manual;Size=new Size(W,H);
   var area=Screen.PrimaryScreen.WorkingArea;Location=new Point(area.Right-W+P-18,area.Bottom-H+P);
   LoadArt();LoadPoses();Recall();dc=CreateCompatibleDC(IntPtr.Zero);
@@ -300,7 +300,7 @@ partial class Pet : Form {
   MouseUp+=(s,e)=>{if(e.Button==MouseButtons.Right&&MenuActive)wheel.RightUp(Cursor.Position);else Release();Capture=false;};
   FormClosing+=(sender,e)=>{normalExit=e.CloseReason==CloseReason.UserClosing;if(host!=null){host.Dispose();host=null;}if(timeForm!=null)timeForm.Close();if(mini!=null)mini.Close();monitor=null;AbortWheel();Remember();};timer.Tick+=delegate{Tick();};
  }
- protected override void OnShown(EventArgs e){base.OnShown(e);watch.Start();StartClock();Tick();timer.Start();}
+ protected override void OnShown(EventArgs e){base.OnShown(e);watch.Start();StartClock();InitUpdates();if(Visible){Tick();timer.Start();}}
  protected override void Dispose(bool disposing){
   if(disposing){if(subtitle!=null)subtitle.Dispose();if(bubble!=null)bubble.Dispose();Cleanup();timer.Dispose();if(chooser!=null)chooser.Close();Silence();player.Dispose();if(dc!=IntPtr.Zero){SelectObject(dc,old);DeleteObject(dib);DeleteDC(dc);dc=IntPtr.Zero;}}
   base.Dispose(disposing);
@@ -310,7 +310,7 @@ partial class Pet : Form {
   if(args.Length==1&&args[0]=="test"){testing=true;
    foreach(var file in System.IO.Directory.GetFiles(Library,"*.wav")){double len;using(var stream=new System.IO.MemoryStream(Sample(System.IO.Path.GetFileNameWithoutExtension(file),28,out len)))using(var sound=new System.Media.SoundPlayer(stream)){sound.Load();}if(len<=0)throw new Exception("sample");}
    using(var p=new Pet()){
-    var stop=new Timer{Interval=900};stop.Tick+=delegate{stop.Stop();p.Hide();Application.ExitThread();};stop.Start();Settings=System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory,Guid.NewGuid().ToString()+".ini");p.volume=0;p.Show();
+    var stop=new Timer{Interval=900};stop.Tick+=delegate{stop.Stop();p.Hide();Application.ExitThread();};stop.Start();Settings=System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory,Guid.NewGuid().ToString()+".ini");p.volume=0;p.Show();p.TestGaming();p.Updates();
     if(p.captions.Count==0||p.captions.Count!=System.IO.Directory.GetFiles(Library,"*.wav").Length)throw new Exception("Voice and subtitle counts differ");
     foreach(var pair in p.captions){
      double seconds;Sample(pair.Key,0,out seconds);
@@ -339,6 +339,8 @@ partial class Pet : Form {
     }
    }return;
   }
+  if(args.Length>0&&args[0]=="--install"){PetPackages.Worker(args);return;}
+  if(args.Length==2&&args[0]=="--ready")readyToken=args[1];
   RunDesktop(args);
  }
 }
