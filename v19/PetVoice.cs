@@ -258,7 +258,7 @@ partial class Pet : Form {
   if(!UpdateLayeredWindow(Handle,IntPtr.Zero,ref pos,ref sz,dc,ref zero,0,ref blend,2))throw new Exception("UpdateLayeredWindow failed");
  }
  Pet(){
-  Text="Murasame 1.9.7 · 桌面陪伴";FormBorderStyle=FormBorderStyle.None;ShowInTaskbar=false;TopMost=true;
+  Text="Murasame 1.9.8 · 桌面陪伴";FormBorderStyle=FormBorderStyle.None;ShowInTaskbar=false;TopMost=true;
   StartPosition=FormStartPosition.Manual;Size=new Size(W,H);
   var area=Screen.PrimaryScreen.WorkingArea;Location=new Point(area.Right-W+P-18,area.Bottom-H+P);
   LoadArt();LoadPoses();Recall();dc=CreateCompatibleDC(IntPtr.Zero);

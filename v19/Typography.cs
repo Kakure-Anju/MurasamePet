@@ -62,7 +62,11 @@ partial class Pet {
   faces=new[]{"Noto Sans SC","Microsoft YaHei UI","微软雅黑","等线","幼圆","Noto Serif SC","楷体","华文中宋","黑体","宋体","WPS灵秀黑"}.Where(installed.Contains).ToArray();
   if(faces.Length==0)faces=new[]{"Microsoft YaHei UI"};
   family=faces[0];
-  if(testing){if(Environment.GetEnvironmentVariable("PET_TEST_LARGE")=="1"){uiPx=24;talkPx=30;}return;}
+  if(testing){
+   if(Environment.GetEnvironmentVariable("PET_TEST_LARGE")=="1"){uiPx=24;talkPx=30;}
+   else if(Environment.GetEnvironmentVariable("PET_TEST_UI")=="17"){uiPx=17;talkPx=19;}
+   return;
+  }
   try{
    var v=File.ReadAllLines(typeFile);int a,b;
    if(v.Length==4&&int.TryParse(v[1],out a)&&int.TryParse(v[2],out b)){

@@ -72,9 +72,22 @@ partial class Pet {
   }
  }
  class SwitchBox:CheckBox{
-  public SwitchBox(){BackColor=Color.Transparent;DoubleBuffered=true;Cursor=Cursors.Hand;}
+  public SwitchBox(){
+   SetStyle(ControlStyles.UserPaint|ControlStyles.Opaque|ControlStyles.AllPaintingInWmPaint|ControlStyles.ResizeRedraw,true);
+   DoubleBuffered=true;Cursor=Cursors.Hand;
+  }
   protected override void OnPaint(PaintEventArgs e){
-   var g=e.Graphics;g.SmoothingMode=SmoothingMode.AntiAlias;
+   var g=e.Graphics;
+   // CheckBox can reuse a button's buffer. Repaint the entire area before the switch.
+   g.Clear(Paper);
+   if(Parent!=null){
+    var state=g.Save();
+    try{
+     g.TranslateTransform(-Left,-Top);
+     using(var bg=new PaintEventArgs(g,Bounds))InvokePaintBackground(Parent,bg);
+    }finally{g.Restore(state);}
+   }
+   g.SmoothingMode=SmoothingMode.AntiAlias;
    float k=Font.Size/15f,h=18*k,w=33*k,y=(Height-h)/2;
    RoundFill(g,Checked?Mint:Color.FromArgb(199,179,187),1,y,w,h,h/2);
    g.FillEllipse(Brushes.White,1+(Checked?w-h:0)+2*k,y+2*k,h-4*k,h-4*k);
