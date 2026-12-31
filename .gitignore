@@ -6,3 +6,8 @@
 !/v19/
 /v19/*
 !/v19/*.cs
+!/LICENSE
+!/docs/
+/docs/*
+!/docs/home.png
+!/docs/timer.png
